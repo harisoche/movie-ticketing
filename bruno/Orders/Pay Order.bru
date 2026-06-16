@@ -1,0 +1,25 @@
+meta {
+  name: Pay Order
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{base_url}}/api/v1/orders/{{order_id}}/pay
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "payment_method": "bank_transfer"
+  }
+}

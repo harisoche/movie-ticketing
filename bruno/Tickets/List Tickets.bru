@@ -1,0 +1,14 @@
+meta {
+  name: List Tickets
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/v1/tickets
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

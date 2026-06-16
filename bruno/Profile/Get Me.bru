@@ -1,0 +1,14 @@
+meta {
+  name: Get Me
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/v1/me
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
