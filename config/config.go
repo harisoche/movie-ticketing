@@ -2,8 +2,10 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -46,7 +48,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		AppName:     getEnv("APP_NAME", "ticketing-api"),
 		AppEnv:      getEnv("APP_ENV", "local"),
-		AppPort:     getEnv("APP_PORT", "8080"),
+		AppPort:     getEnv("APP_PORT", getEnv("PORT", "8080")),
 		AppTimezone: getEnv("APP_TIMEZONE", "UTC"),
 
 		DBHost:     getEnv("DB_HOST", "localhost"),
@@ -65,13 +67,27 @@ func Load() (*Config, error) {
 	}
 
 	if cfg.DatabaseURL == "" {
-		cfg.DatabaseURL = fmt.Sprintf(
-			"postgres://%s:%s@%s:%s/%s?sslmode=%s",
-			cfg.DBUser, cfg.DBPassword, cfg.DBHost, cfg.DBPort, cfg.DBName, cfg.DBSSLMode,
-		)
+		cfg.DatabaseURL = buildDSN(cfg)
 	}
 
 	return cfg, nil
+}
+
+// buildDSN composes a Postgres DSN from individual DB_* env vars. When DB_HOST
+// is an absolute path (e.g. Cloud SQL's `/cloudsql/<conn>` Unix socket), it is
+// passed via the `host=` query parameter instead of the URL authority.
+func buildDSN(cfg *Config) string {
+	user := url.UserPassword(cfg.DBUser, cfg.DBPassword)
+	if strings.HasPrefix(cfg.DBHost, "/") {
+		q := url.Values{}
+		q.Set("host", cfg.DBHost)
+		q.Set("sslmode", cfg.DBSSLMode)
+		return fmt.Sprintf("postgres://%s@/%s?%s", user, cfg.DBName, q.Encode())
+	}
+	return fmt.Sprintf(
+		"postgres://%s@%s:%s/%s?sslmode=%s",
+		user, cfg.DBHost, cfg.DBPort, cfg.DBName, cfg.DBSSLMode,
+	)
 }
 
 func getEnv(key, fallback string) string {
