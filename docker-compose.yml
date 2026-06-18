@@ -17,5 +17,55 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ticketing_migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ticketing_user
+      DB_PASSWORD: ticketing_password
+      DB_NAME: ticketing_db
+      DB_SSL_MODE: disable
+      DATABASE_URL: postgres://ticketing_user:ticketing_password@postgres:5432/ticketing_db?sslmode=disable
+    entrypoint: ["/app/migrate"]
+    command: ["up"]
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ticketing_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_NAME: ticketing-api
+      APP_ENV: local
+      APP_PORT: "8080"
+      APP_TIMEZONE: UTC
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ticketing_user
+      DB_PASSWORD: ticketing_password
+      DB_NAME: ticketing_db
+      DB_SSL_MODE: disable
+      DATABASE_URL: postgres://ticketing_user:ticketing_password@postgres:5432/ticketing_db?sslmode=disable
+      JWT_SECRET: change-this-secret-in-local-development
+      JWT_ISSUER: ticketing-api
+      JWT_ACCESS_TOKEN_TTL_MINUTES: "1440"
+      ORDER_EXPIRATION_MINUTES: "30"
+    ports:
+      - "8080:8080"
+
 volumes:
   ticketing_postgres_data:
